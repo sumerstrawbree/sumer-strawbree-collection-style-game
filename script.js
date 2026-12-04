@@ -45,9 +45,9 @@ function draw() {
   image(backgroundImg, 0, 0);
   
   // Draw directions to screen
-  fill(0);
+  fill("white");
   textSize(12);
-  text("Move the \ncatcher with the \nleft and right \narrow keys to \ncatch the falling \nobjects.", width-100, 20);
+  text("Help Sumer \nStrawbree by\nmoving her \nwith the \nleft and right \narrow keys to \ncatch the falling \nstrawberries!", width-100, 20);
 
   // Move catcher
   if (kb.pressing("left")) {
@@ -90,14 +90,35 @@ if (catcher.y < 50) {
 }
   
   // Draw the score to screen
-  fill(0, 120, 120);
+  fill("white");
   textSize(20);
   text("Score = " + score, 10, 30);
   
   // Draw the missed scores to screen
-  fill(0, 120, 120);
+  fill("white");
   textSize(20);
   text("Misses = " + missedScore, 10, 50);
+
+  let affirmations = [
+  "You're a winner!",
+  "You're amazing!",
+  "Keep shining!",
+  "You've got this!",
+  "You're unstoppable!",
+  "Believe in yourself!"
+];
+  
+  // Character encouragement
+fill("white");
+textSize(16);
+textAlign(CENTER);
+
+if (score >= 5 && score % 5 === 0) {
+  let affirmationIndex = (score / 5 - 1) % affirmations.length;
+  text(affirmations[affirmationIndex], catcher.x, catcher.y - catcherImg.height / 2 - 10);
+}
+
+textAlign(LEFT);
 
   //allSprites.debug = mouse.pressing()
 }
