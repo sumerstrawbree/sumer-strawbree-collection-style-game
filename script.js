@@ -12,7 +12,7 @@ let fallingObjectImg;
 function preload(){
   backgroundImg = loadImage("assets/background.png")
   catcherImg = loadImage("assets/character.png");
-fallingObjectImg = loadImage("assets/strawberry.png");
+fallingObjectImg = loadImage("assets/Strawberry.png");
 }
 
 /* SETUP RUNS ONCE */
