@@ -1,18 +1,35 @@
 
-// Move the catcher with the left and right arrow keys to catch the falling objects.
-
 /* VARIABLES */
-let catcher, fallingObject;
+let catcher, fallingObject, rottenStrawberry;
+
 let score = 0;
-let missedScore = 0;
+let livesLost = 0;
+
+let maxLives = 5;
 
 let gameOver = false;
-let maxMisses = 5;
+
+let gameState = "start";
+let loadingStartTime = 0;
+let loadingDuration = 3000;
+
+let startButton;
 let tryAgainButton;
+
+// +1 animation variables
+let plusOneTimer = 0;
+let plusOneX = 0;
+let plusOneY = 0;
+
+// -1 animation variables
+let minusOneTimer = 0;
+let minusOneX = 0;
+let minusOneY = 0;
 
 let backgroundImg;
 let catcherImg;
 let fallingObjectImg;
+let rottenStrawberryImg;
 
 let affirmations = [
   "You're a winner!",
@@ -30,6 +47,7 @@ function preload() {
   backgroundImg = loadImage("assets/background.png");
   catcherImg = loadImage("assets/character.png");
   fallingObjectImg = loadImage("assets/Strawberry.png");
+  rottenStrawberryImg = loadImage("assets/Rottenstrawberry.png");
 }
 
 /* SETUP RUNS ONCE */
@@ -40,6 +58,7 @@ function setup() {
   backgroundImg.resize(810, 0);
   catcherImg.resize(130, 0);
   fallingObjectImg.resize(50, 0);
+  rottenStrawberryImg.resize(60, 0);
 
   // Create catcher
   catcher = new Sprite(
@@ -62,8 +81,27 @@ function setup() {
 
   fallingObject.image = fallingObjectImg;
   fallingObject.vel.x = 0;
-  fallingObject.vel.y = 3;
+  fallingObject.vel.y = 0;
   fallingObject.rotationLock = true;
+
+  // Create rotten strawberry
+  rottenStrawberry = new Sprite(
+    300, 50,
+    rottenStrawberryImg.width,
+    rottenStrawberryImg.height
+  );
+
+  rottenStrawberry.image = rottenStrawberryImg;
+  rottenStrawberry.vel.x = 0;
+  rottenStrawberry.vel.y = 0;
+  rottenStrawberry.rotationLock = true;
+
+  // Create Start button
+  startButton = createButton("START GAME");
+  startButton.position(145, 300);
+  startButton.size(110, 40);
+  startButton.mousePressed(startLoading);
+  startButton.hide();
 
   // Create Try Again button
   tryAgainButton = createButton("TRY AGAIN");
@@ -76,15 +114,137 @@ function setup() {
 /* DRAW LOOP REPEATS */
 function draw() {
   background(224, 224, 224);
-
-  // Draw background
   image(backgroundImg, 0, 0);
 
-  // Show Game Over screen
+  // START SCREEN
+  if (gameState === "start") {
+    showStartScreen();
+    return;
+  }
+
+  // LOADING SCREEN
+  if (gameState === "loading") {
+    showLoadingScreen();
+    return;
+  }
+
+  // GAME OVER SCREEN
   if (gameOver) {
     showGameOver();
     return;
   }
+
+  // GAMEPLAY
+  playGame();
+}
+
+/* START SCREEN */
+function showStartScreen() {
+  fallingObject.vel.y = 0;
+  rottenStrawberry.vel.y = 0;
+
+  fill(0, 0, 0, 150);
+  rect(0, 0, width, height);
+
+  fill("white");
+  textAlign(CENTER);
+
+  textSize(32);
+  text("STRAWBERRY", width / 2, 115);
+  text("CATCH!", width / 2, 155);
+
+  textSize(16);
+  text("Help Sumer catch the strawberries!", width / 2, 205);
+
+  textSize(13);
+  text("Avoid the rotten strawberries!", width / 2, 235);
+
+  textAlign(LEFT);
+
+  startButton.show();
+}
+
+/* START LOADING */
+function startLoading() {
+  gameState = "loading";
+  loadingStartTime = millis();
+
+  startButton.hide();
+}
+
+/* FAUX LOADING SCREEN */
+function showLoadingScreen() {
+  fill(0, 0, 0, 160);
+  rect(0, 0, width, height);
+
+  fill("white");
+  textAlign(CENTER);
+
+  textSize(30);
+  text("GETTING READY...", width / 2, 155);
+
+  // Loading bar background
+  noStroke();
+  fill(180);
+  rect(70, 200, 260, 18);
+
+  // Calculate loading progress
+  let progress = (millis() - loadingStartTime) / loadingDuration;
+  progress = constrain(progress, 0, 1);
+
+  // Loading bar progress
+  fill(255, 105, 180);
+  rect(70, 200, 260 * progress, 18);
+
+  textSize(14);
+  text("Loading " + floor(progress * 100) + "%", width / 2, 245);
+
+  textAlign(LEFT);
+
+  // Start game after 3 seconds
+  if (millis() - loadingStartTime >= loadingDuration) {
+    beginGame();
+  }
+}
+
+/* BEGIN GAME */
+function beginGame() {
+  gameState = "playing";
+
+  // Reset scores and game variables
+  score = 0;
+  livesLost = 0;
+  gameOver = false;
+  currentAffirmation = "";
+
+  // Reset animations
+  plusOneTimer = 0;
+  minusOneTimer = 0;
+
+  // Reset catcher
+  catcher.x = 200;
+  catcher.y = 400 - catcherImg.height / 2;
+  catcher.vel.x = 0;
+
+  // Reset regular strawberry
+  fallingObject.x = random(30, 370);
+  fallingObject.y = 0;
+  fallingObject.vel.x = 0;
+  fallingObject.vel.y = 3;
+
+  // Reset rotten strawberry
+  rottenStrawberry.x = random(30, 370);
+  rottenStrawberry.y = 50;
+  rottenStrawberry.vel.x = 0;
+  rottenStrawberry.vel.y = 3;
+
+  // Hide buttons
+  startButton.hide();
+  tryAgainButton.hide();
+}
+
+/* GAMEPLAY */
+function playGame() {
 
   // Draw directions
   fill("white");
@@ -117,14 +277,20 @@ function draw() {
     catcher.y = 400 - catcherImg.height / 2;
   }
 
-  // If strawberry collides with catcher
+  // If regular strawberry collides with catcher
   if (fallingObject.collides(catcher)) {
     fallingObject.y = 0;
     fallingObject.x = random(30, 370);
     fallingObject.vel.x = 0;
     fallingObject.vel.y = 3;
 
+    // Add one point
     score = score + 1;
+
+    // Set +1 animation position and timer
+    plusOneX = catcher.x;
+    plusOneY = catcher.y - 40;
+    plusOneTimer = millis();
 
     // Update affirmation every 5 points
     if (score % 5 === 0) {
@@ -133,37 +299,94 @@ function draw() {
     }
   }
 
-  // If strawberry hits the ground
+  // If regular strawberry hits the ground
   if (fallingObject.y >= height) {
     fallingObject.y = 0;
     fallingObject.x = random(30, 370);
     fallingObject.vel.x = 0;
     fallingObject.vel.y = 3;
 
-    missedScore = missedScore + 1;
+    // Lose one life
+    livesLost = livesLost + 1;
+
+    // Set -1 animation
+    minusOneX = fallingObject.x;
+    minusOneY = height - 40;
+    minusOneTimer = millis();
   }
 
-  // Check if player has missed too many strawberries
-  if (missedScore >= maxMisses) {
+  // If rotten strawberry hits the ground
+  if (rottenStrawberry.y >= height) {
+    rottenStrawberry.y = 0;
+    rottenStrawberry.x = random(30, 370);
+    rottenStrawberry.vel.x = 0;
+    rottenStrawberry.vel.y = 3;
+  }
+
+  // If catcher touches rotten strawberry
+  if (rottenStrawberry.collides(catcher)) {
+    rottenStrawberry.y = 0;
+    rottenStrawberry.x = random(30, 370);
+    rottenStrawberry.vel.x = 0;
+    rottenStrawberry.vel.y = 3;
+
+    // Lose one life
+    livesLost = livesLost + 1;
+
+    // Set -1 animation position and timer
+    minusOneX = catcher.x;
+    minusOneY = catcher.y - 40;
+    minusOneTimer = millis();
+  }
+
+  // Check if player has lost all lives
+  if (livesLost >= maxLives) {
     gameOver = true;
 
     catcher.vel.x = 0;
     fallingObject.vel.y = 0;
+    rottenStrawberry.vel.y = 0;
 
     showGameOver();
     return;
   }
 
-  // Draw score
+  // Display points
   fill("white");
-  textSize(20);
+  textSize(18);
   textAlign(LEFT);
-  text("Score = " + score, 10, 30);
+  text("Points: " + score, 10, 30);
 
-  // Draw missed score
+  // Display remaining lives
   fill("white");
-  textSize(20);
-  text("Misses = " + missedScore, 10, 50);
+  textSize(18);
+  text("Lives: " + (maxLives - livesLost), 10, 55);
+
+  // Display +1 temporarily
+  if (millis() - plusOneTimer < 1000 && plusOneTimer > 0) {
+    fill("green");
+    textAlign(CENTER);
+    textSize(18);
+
+    let floatUp = (millis() - plusOneTimer) / 20;
+
+    text("+1", plusOneX, plusOneY - floatUp);
+
+    textAlign(LEFT);
+  }
+
+  // Display -1 temporarily
+  if (millis() - minusOneTimer < 1000 && minusOneTimer > 0) {
+    fill("red");
+    textAlign(CENTER);
+    textSize(18);
+
+    let floatUp = (millis() - minusOneTimer) / 20;
+
+    text("-1", minusOneX, minusOneY - floatUp);
+
+    textAlign(LEFT);
+  }
 
   // Character encouragement
   fill("white");
@@ -183,11 +406,9 @@ function draw() {
 
 /* GAME OVER SCREEN */
 function showGameOver() {
-  // Dark overlay
   fill(0, 0, 0, 180);
   rect(0, 0, width, height);
 
-  // Game over message
   fill("white");
   textAlign(CENTER);
 
@@ -196,7 +417,7 @@ function showGameOver() {
 
   textSize(20);
   text("Final Score: " + score, width / 2, 200);
-  text("Total Misses: " + missedScore, width / 2, 230);
+  text("Lives Used: " + livesLost, width / 2, 230);
 
   textSize(14);
   text("Better luck next time!", width / 2, 270);
@@ -208,23 +429,5 @@ function showGameOver() {
 
 /* RESTART GAME */
 function restartGame() {
-  // Reset scores
-  score = 0;
-  missedScore = 0;
-  gameOver = false;
-  currentAffirmation = "";
-
-  // Reset catcher
-  catcher.x = 200;
-  catcher.y = 400 - catcherImg.height / 2;
-  catcher.vel.x = 0;
-
-  // Reset strawberry
-  fallingObject.x = random(30, 370);
-  fallingObject.y = 0;
-  fallingObject.vel.x = 0;
-  fallingObject.vel.y = 3;
-
-  // Hide Try Again button
-  tryAgainButton.hide();
+  beginGame();
 }
