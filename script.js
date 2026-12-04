@@ -10,8 +10,8 @@ let fallingObjectImg;
 
 /* PRELOAD LOADS FILES */
 function preload(){
-  backgroundImg = loadImage("assets/9285000.jpg")
-  catcherImg = loadImage("assets/preview_860.png");
+  backgroundImg = loadImage("assets/background.png")
+  catcherImg = loadImage("assets/character.png");
 fallingObjectImg = loadImage("assets/strawberry.png");
 }
 
@@ -20,12 +20,12 @@ function setup() {
   createCanvas(400,400);
 
   // Resize images
-  backgroundImg.resize(800,0);
-  catcherImg.resize(80,0);
+  backgroundImg.resize(810,0);
+  catcherImg.resize(130,0);
   fallingObjectImg.resize(50,0);
   
   //Create catcher 
-  catcher = new Sprite(200,348,catcherImg.width,catcherImg.height, "k");
+  catcher = new Sprite(200, 400 - catcherImg.height / 2, catcherImg.width, catcherImg.height, "k");
   catcher.image = catcherImg;
   catcher.color = color(95,158,160);
   
@@ -64,6 +64,13 @@ function draw() {
   } else if (catcher.x > 350) {
     catcher.x = 350;
   }
+
+  //Stop catcher at edges of screen
+if (catcher.y < 50) {
+  catcher.y = 50;
+} else if (catcher.y > 400 - catcherImg.height / 2) {
+  catcher.y = 400 - catcherImg.height / 2;
+}
 
   //If fallingObject collides with catcher, move back to random position at top
   if (fallingObject.collides(catcher)) {
